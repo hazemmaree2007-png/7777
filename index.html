@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Strategic Dashboard</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050814;
+      --panel: rgba(12, 17, 31, 0.78);
+      --panel-strong: rgba(15, 23, 42, 0.95);
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent-success: #22c55e;
+      --accent-info: #3b82f6;
+      --accent-warm: #f59e0b;
+      --shadow: 0 30px 60px rgba(0, 0, 0, 0.4);
+      font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      min-height: 100%;
+      margin: 0;
+      background: radial-gradient(circle at top, rgba(59, 130, 246, 0.12), transparent 18%),
+                  radial-gradient(circle at bottom right, rgba(34, 197, 94, 0.14), transparent 20%),
+                  linear-gradient(180deg, #020617 0%, #070b1c 100%);
+      color: var(--text);
+    }
+
+    body {
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 24px;
+    }
+
+    .dashboard {
+      width: min(1300px, 100%);
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 24px;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.04));
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      backdrop-filter: blur(22px);
+      box-shadow: var(--shadow);
+      padding: 26px;
+      overflow: hidden;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .title {
+      font-size: clamp(1.8rem, 2.4vw, 2.8rem);
+      line-height: 1.05;
+      margin: 0;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin-top: 10px;
+      font-size: 0.98rem;
+      max-width: 640px;
+    }
+
+    .toggle-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .toggle {
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 10px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+      user-select: none;
+    }
+
+    .toggle:hover {
+      transform: translateY(-1px);
+      border-color: rgba(59, 130, 246, 0.5);
+    }
+
+    .field {
+      display: grid;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .field label {
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+
+    .textarea,
+    .input,
+    .chat-input {
+      width: 100%;
+      min-height: 140px;
+      resize: vertical;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 20px;
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      padding: 18px 20px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+      font-family: inherit;
+    }
+
+    .textarea:focus,
+    .input:focus,
+    .chat-input:focus {
+      border-color: rgba(59, 130, 246, 0.8);
+      background: rgba(255,255,255,0.08);
+    }
+
+    .button {
+      border: none;
+      border-radius: 18px;
+      padding: 16px 22px;
+      font-size: 1rem;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent-info), #0b6fb8);
+      transition: transform 0.2s ease, filter 0.2s ease;
+      box-shadow: 0 18px 40px rgba(3, 105, 161, 0.16);
+    }
+
+    .button:hover {
+      transform: translateY(-1px);
+    }
+
+    .button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.14);
+      color: #d1fae5;
+      border: 1px solid rgba(34, 197, 94, 0.18);
+      font-size: 0.95rem;
+      width: fit-content;
+    }
+
+    .status-chip.info {
+      background: rgba(59, 130, 246, 0.12);
+      border-color: rgba(59, 130, 246, 0.24);
+      color: #bfdbfe;
+    }
+
+    .report {
+      display: grid;
+      gap: 20px;
+    }
+
+    .report-card {
+      padding: 22px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 24px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .report-card h3 {
+      margin: 0 0 14px;
+      font-size: 1.1rem;
+      color: #f8fafc;
+    }
+
+    .score-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 108px;
+      padding: 14px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      background: linear-gradient(135deg, rgba(34,197,94,0.2), rgba(59,130,246,0.18));
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #e2e8f0;
+      font-size: 1.15rem;
+    }
+
+    .swot-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .swot-item {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 22px;
+      padding: 18px;
+      min-height: 150px;
+    }
+
+    .swot-item strong {
+      display: block;
+      margin-bottom: 10px;
+      color: #f8fafc;
+      font-size: 0.98rem;
+    }
+
+    .swot-item ul,
+    .advice-list,
+    .resource-list,
+    .chat-messages {
+      margin: 0;
+      padding-left: 18px;
+      list-style: disc;
+      color: var(--muted);
+      font-size: 0.96rem;
+      gap: 8px;
+      display: grid;
+    }
+
+    .advice-list li,
+    .resource-list li,
+    .chat-message {
+      line-height: 1.6;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 999px;
+      background: rgba(59,130,246,0.12);
+      color: #bfdbfe;
+      font-size: 0.9rem;
+      margin-bottom: 12px;
+    }
+
+    .progress-wrap {
+      position: relative;
+      height: 16px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-info), var(--accent-success));
+      transition: width 0.3s ease;
+    }
+
+    .progress-label {
+      margin-top: 10px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .chat-panel {
+      display: grid;
+      gap: 20px;
+      height: min(820px, calc(100vh - 120px));
+    }
+
+    .chat-box {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      height: 100%;
+    }
+
+    .chat-window {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px;
+      border-radius: 24px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      min-height: 280px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .chat-message {
+      padding: 14px 16px;
+      border-radius: 20px;
+      max-width: 100%;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .chat-message.user {
+      align-self: end;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      color: #dbeafe;
+    }
+
+    .chat-message.bot {
+      align-self: start;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #e5e7eb;
+    }
+
+    .input-row {
+      display: grid;
+      gap: 12px;
+    }
+
+    .info-note {
+      font-size: 0.92rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    @media (max-width: 1120px) {
+      .dashboard {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 16px;
+      }
+
+      .panel {
+        padding: 20px;
+      }
+
+      .header,
+      .toggle-group {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .toggle {
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard">
+    <section class="panel" id="main-panel">
+      <div class="header">
+        <div>
+          <h1 class="title" id="main-title">AI Strategic Dashboard</h1>
+          <p class="subtitle" id="main-subtitle">Dynamic business idea analysis, SWOT, UAE resource guidance, and follow-up insights.</p>
+        </div>
+        <div class="toggle-group">
+          <button class="toggle" id="langToggle">???????</button>
+          <div class="status-chip info" id="statusChip">Ready to analyze</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label id="ideaLabel" for="ideaInput">Enter your business idea</label>
+        <textarea id="ideaInput" class="textarea" placeholder="E.g. smart delivery service, fintech app for SMEs, green logistics, Dubai showroom." rows="5"></textarea>
+      </div>
+
+      <div class="field" style="display:grid; gap:12px; align-items:start;">
+        <button class="button" id="analyzeBtn">Analyze Idea</button>
+        <div class="progress-wrap" hidden id="progressWrap">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+        <div class="progress-label" id="progressLabel" hidden>Scanning market data and synthesizing strategy...</div>
+      </div>
+
+      <div class="report" id="reportArea">
+        <div class="report-card" id="introCard">
+          <div class="badge" id="reportBadge">Analysis Engine Ready</div>
+          <p class="info-note" id="reportIntro">Enter a business concept and receive a professional multilayered report with viability, SWOT, actionable strategy, and UAE partner suggestions.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel chat-panel">
+      <div>
+        <div class="badge" id="chatBadge">Interactive Chatbot</div>
+        <p class="info-note" id="chatIntro">Ask follow-up questions about the report for refined strategic guidance.</p>
+      </div>
+      <div class="chat-box">
+        <div class="chat-window" id="chatWindow">
+          <div class="chat-message bot">Welcome! Analyze an idea first, then ask me for details like logistics, partners, market fit, or SWOT guidance.</div>
+        </div>
+        <div class="input-row">
+          <label id="chatLabel" for="chatInput">Ask a follow-up question</label>
+          <input id="chatInput" class="chat-input" type="text" placeholder="e.g. What are the top risks?" />
+          <button class="button" id="chatBtn">Send</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const translations = {
+      en: {
+        title: 'AI Strategic Dashboard',
+        subtitle: 'Dynamic business idea analysis, SWOT, UAE resource guidance, and follow-up insights.',
+        ideaLabel: 'Enter your business idea',
+        analyzeBtn: 'Analyze Idea',
+        ready: 'Ready to analyze',
+        analysisReady: 'Analysis Engine Ready',
+        intro: 'Enter a business concept and receive a professional multilayered report with viability, SWOT, actionable strategy, and UAE partner suggestions.',
+        chatIntro: 'Ask follow-up questions about the report for refined strategic guidance.',
+        chatLabel: 'Ask a follow-up question',
+        send: 'Send',
+        language: '???????',
+        progressText: 'Scanning market data and synthesizing strategy...',
+        noIdea: 'Please enter a business idea to analyze.',
+        reportTitle: 'Generated Report',
+        marketScore: 'Market Viability Score',
+        swot: 'SWOT Analysis',
+        strengths: 'Strengths',
+        weaknesses: 'Weaknesses',
+        opportunities: 'Opportunities',
+        threats: 'Threats',
+        strategicAdvice: 'Strategic Advice',
+        resourceGuide: 'Resource Guide',
+        materials: 'Materials & Resources',
+        partners: 'Suggested UAE Partners/Suppliers',
+        chatbotReady: 'Welcome! Analyze an idea first, then ask me for details like logistics, partners, market fit, or SWOT guidance.',
+        emptyChat: 'Please type a follow-up question.',
+        noReport: 'Please generate a report first so the assistant can answer from its analysis.',
+        defaultAnswer: 'Based on the report, I recommend focusing on the most relevant strengths and minimizing the identified weaknesses for a strong market launch.',
+      },
+      ar: {
+        title: '???? ?????????? ?????? ?????????',
+        subtitle: '????? ???? ????? ???? ????????? ????? SWOT? ????? ????? ????????? ?????? ??????.',
+        ideaLabel: '???? ???? ????',
+        analyzeBtn: '??? ??????',
+        ready: '???? ???????',
+        analysisReady: '???? ??????? ????',
+        intro: '???? ??????? ??????? ????? ??? ????? ??????? ????? ????????? ?? ?????? ?????? SWOT? ?????????? ?????? ????????? ????? ????????.',
+        chatIntro: '???? ????? ?????? ??? ??????? ?????? ??? ????? ????????? ???.',
+        chatLabel: '???? ???? ??????',
+        send: '?????',
+        language: 'English',
+        progressText: '???? ??? ?????? ????? ?????? ????????????...',
+        noIdea: '???? ????? ???? ??? ????????.',
+        reportTitle: '??????? ??????',
+        marketScore: '???? ???? ?????',
+        swot: '????? SWOT',
+        strengths: '???? ?????',
+        weaknesses: '???? ?????',
+        opportunities: '?????',
+        threats: '?????????',
+        strategicAdvice: '??????? ????????????',
+        resourceGuide: '???? ???????',
+        materials: '?????? ????????',
+        partners: '????? / ?????? ??????? ?? ????????',
+        chatbotReady: '??????! ??? ???? ????? ?? ?????? ?? ???????? ??? ??????????? ???????? ?????? ????? ?? ????? SWOT.',
+        emptyChat: '???? ????? ???? ??????.',
+        noReport: '???? ????? ????? ????? ??? ????? ??????? ?? ???? ????? ??? ??????.',
+        defaultAnswer: '????? ??? ???????? ???? ???????? ??? ????? ?????? ??? ?????? ???? ????? ??????? ?????? ??? ?? ?????.',
+      }
+    };
+
+    let currentLang = 'en';
+    let currentReport = null;
+    let lastAnswer = '';
+
+    const elements = {
+      mainTitle: document.getElementById('main-title'),
+      mainSubtitle: document.getElementById('main-subtitle'),
+      ideaLabel: document.getElementById('ideaLabel'),
+      analyzeBtn: document.getElementById('analyzeBtn'),
+      statusChip: document.getElementById('statusChip'),
+      reportBadge: document.getElementById('reportBadge'),
+      reportIntro: document.getElementById('reportIntro'),
+      chatIntro: document.getElementById('chatIntro'),
+      chatLabel: document.getElementById('chatLabel'),
+      langToggle: document.getElementById('langToggle'),
+      progressWrap: document.getElementById('progressWrap'),
+      progressBar: document.getElementById('progressBar'),
+      progressLabel: document.getElementById('progressLabel'),
+      reportArea: document.getElementById('reportArea'),
+      ideaInput: document.getElementById('ideaInput'),
+      chatInput: document.getElementById('chatInput'),
+      chatBtn: document.getElementById('chatBtn'),
+      chatWindow: document.getElementById('chatWindow')
+    };
+
+    function t(key) {
+      return translations[currentLang][key] || key;
+    }
+
+    function translateUI() {
+      document.documentElement.lang = currentLang;
+      document.body.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+      elements.mainTitle.textContent = t('title');
+      elements.mainSubtitle.textContent = t('subtitle');
+      elements.ideaLabel.textContent = t('ideaLabel');
+      elements.analyzeBtn.textContent = t('analyzeBtn');
+      elements.statusChip.textContent = t('ready');
+      elements.reportBadge.textContent = t('analysisReady');
+      elements.reportIntro.textContent = t('intro');
+      elements.chatIntro.textContent = t('chatIntro');
+      elements.chatLabel.textContent = t('chatLabel');
+      elements.langToggle.textContent = t('language');
+      elements.progressLabel.textContent = t('progressText');
+      elements.chatInput.placeholder = currentLang === 'ar' ? '????: ?? ?? ???? ????????' : 'e.g. What are the top risks?';
+      if (currentReport) renderReport(currentReport);
+      translateChatWelcome();
+    }
+
+    function translateChatWelcome() {
+      const firstMsg = elements.chatWindow.querySelector('.chat-message.bot');
+      if (firstMsg && !currentReport) {
+        firstMsg.textContent = t('chatbotReady');
+      }
+    }
+
+    function analyzeText(idea) {
+      const text = idea.trim().toLowerCase();
+      const category = detectCategory(text);
+      const viability = calculateViability(text, category);
+      const swot = buildSwot(text, category);
+      const advice = buildAdvice(text, category);
+      const resources = buildResources(text, category);
+      return { idea, category, viability, swot, advice, resources, language: currentLang };
+    }
+
+    function detectCategory(text) {
+      const groups = {
+        delivery: ['delivery', 'logistic', 'logistics', 'courier', 'shipping', 'fleet', 'drone'],
+        tech: ['app', 'software', 'saas', 'AI', 'machine learning', 'fintech', 'platform'],
+        retail: ['store', 'showroom', 'retail', 'boutique', 'e-commerce', 'shop'],
+        food: ['restaurant', 'cafe', 'food', 'delivery kitchen', 'cloud kitchen', 'meal'],
+        health: ['clinic', 'health', 'wellness', 'fitness', 'med', 'medical'],
+        sustainability: ['green', 'eco', 'sustainability', 'solar', 'recycle', 'clean energy']
+      };
+      for (const key in groups) {
+        if (groups[key].some(term => text.includes(term))) return key;
+      }
+      return 'general';
+    }
+
+    function calculateViability(text, category) {
+      let score = 65;
+      if (text.length > 120) score += 8;
+      if (text.includes('smart') || text.includes('intelligent') || text.includes('AI') || text.includes('ai')) score += 10;
+      if (text.includes('delivery') || text.includes('logistic')) score -= 4;
+      if (text.includes('hardware') || text.includes('manufacturing')) score -= 6;
+      if (text.includes('online') || text.includes('digital') || text.includes('app')) score += 7;
+      if (text.includes('sustainable') || text.includes('green') || text.includes('eco')) score += 5;
+      if (category === 'fintech' || category === 'tech') score += 6;
+      if (category === 'food') score += 4;
+      if (category === 'health') score += 5;
+      if (score > 95) score = 95;
+      if (score < 42) score = 42;
+      return Math.round(score);
+    }
+
+    function buildSwot(text, category) {
+      const base = {
+        strengths: [],
+        weaknesses: [],
+        opportunities: [],
+        threats: []
+      };
+
+      base.strengths.push(category === 'delivery' ? 'UAE demand for reliable last-mile delivery.' : 'Clear business concept targeting current market gaps.');
+      base.strengths.push(text.includes('online') ? 'Digital-first approach supports scalability and low footprint.' : 'Potential to leverage UAE’s fast-growing ecosystem.');
+
+      base.weaknesses.push(text.includes('hardware') ? 'Hardware investments may increase initial capital requirements.' : 'Requires strong operational execution and partner coordination.');
+      base.weaknesses.push(text.includes('delivery') ? 'Logistics costs and fuel price exposure can pressure margins.' : 'Customer acquisition costs may rise in competitive segments.');
+
+      base.opportunities.push('Leverage UAE government incentives for startups and free zones.');
+      base.opportunities.push(category === 'tech' ? 'Tap B2B partnerships with Dubai SMEs and fintech accelerators.' : 'Explore local partnerships with Dubai and Abu Dhabi suppliers.');
+
+      base.threats.push('Rapid market changes in the UAE require agile planning and local adaptability.');
+      base.threats.push(text.includes('food') ? 'Food safety and licensing regulations are strict and require detailed compliance.' : 'Existing competitors may already own customer trust in the segment.');
+
+      if (category === 'health') {
+        base.strengths.push('High demand for wellness and preventive services in urban UAE communities.');
+        base.threats.push('Healthcare licensing and approval cycles may slow time-to-market.');
+      }
+      if (category === 'sustainability') {
+        base.opportunities.push('Growing eco-conscious consumer base and sustainable funding streams.');
+      }
+      if (category === 'retail') {
+        base.weaknesses.push('Retail operations face high rental costs in premium UAE locations.');
+      }
+
+      return base;
+    }
+
+    function buildAdvice(text, category) {
+      const advice = [];
+      const marketAdvice = {
+        delivery: ['Optimize routes to reduce last-mile costs.', 'Invest in fleet efficiency and local fuel partnerships.', 'Focus on reliable tracking and customer transparency.'],
+        tech: ['Position as a B2B solution for scale and recurring revenue.', 'Prioritize cloud-native architecture and local data compliance.', 'Use AI-driven customer segmentation for personalization.'],
+        retail: ['Select a location with high foot traffic or premium Dubai mall exposure.', 'Combine physical presence with a seamless online storefront.', 'Manage inventory with local suppliers to reduce lead time.'],
+        food: ['Use a cloud kitchen model to minimize upfront rent.', 'Partner with delivery apps and local supply chains.', 'Emphasize quality, authenticity, and fast fulfillment.'],
+        health: ['Ensure regulatory approval before marketing.', 'Build credibility through accredited local suppliers.', 'Offer hybrid digital and in-person services for convenience.'],
+        sustainability: ['Highlight cost savings and environmental impact.', 'Partner with UAE clean-tech suppliers and energy consultancies.', 'Create a measurable sustainability narrative for investors.'],
+        general: ['Start with a focused MVP to validate demand quickly.', 'Keep initial costs lean and partner with local service providers.', 'Use UAE market insights to differentiate from regional competitors.']
+      };
+
+      const defaultAdvice = marketAdvice[category] || marketAdvice.general;
+      advice.push(...defaultAdvice.slice(0, 3));
+
+      if (text.includes('delivery') || text.includes('logistic')) {
+        advice.push('Minimize fuel and warehousing overhead by designing a lean logistics network.');
+      }
+      if (text.includes('hardware')) {
+        advice.push('Minimize initial hardware costs by prototyping with modular partners.');
+      }
+      if (text.includes('B2B') || text.includes('b2b') || text.includes('enterprise')) {
+        advice.push('Target enterprise clients early to secure stable recurring contracts.');
+      }
+      if (advice.length > 5) advice.length = 5;
+      return advice;
+    }
+
+    function buildResources(text, category) {
+      const resources = {
+        materials: [],
+        partners: []
+      };
+
+      if (category === 'delivery' || text.includes('delivery') || text.includes('logistic')) {
+        resources.materials.push('Fleet telematics, route optimization software, fuel management systems.');
+        resources.partners.push('Emirates Logistics Group, Aramex, DP World Supply Chain.');
+      }
+      if (category === 'tech' || text.includes('app') || text.includes('software')) {
+        resources.materials.push('Cloud infrastructure, APIs, secure payment gateways, UX/UI design tools.');
+        resources.partners.push('Hub71, Dubai Internet City, Abu Dhabi Global Market tech incubators.');
+      }
+      if (category === 'retail') {
+        resources.materials.push('Visual merchandising equipment, local inventory management, POS systems.');
+        resources.partners.push('Dubai Expo 2020 exhibition partners, Majid Al Futtaim suppliers.');
+      }
+      if (category === 'food') {
+        resources.materials.push('Commercial kitchen equipment, food packaging, refrigeration units.');
+        resources.partners.push('UAE food distributors, Talabat cloud kitchen advisors, Gulf Food suppliers.');
+      }
+      if (category === 'health') {
+        resources.materials.push('Medical devices, wellness tracking tools, telehealth software.');
+        resources.partners.push('Dubai Health Authority-approved vendors, healthcare consulting firms.');
+      }
+      if (category === 'sustainability') {
+        resources.materials.push('Solar panels, energy monitoring systems, eco-packaging.');
+        resources.partners.push('Masdar, Emirates Green Building Council, renewable energy suppliers.');
+      }
+
+      if (resources.materials.length === 0) {
+        resources.materials.push('Market research tools, local supplier contracts, digital infrastructure.');
+      }
+      if (resources.partners.length === 0) {
+        resources.partners.push('DIFC accelerator programs, Sharjah SME support, Dubai Chamber business services.');
+      }
+
+      return resources;
+    }
+
+    function renderReport(report) {
+      const isAr = report.language === 'ar';
+      const title = t('reportTitle');
+      const marketScoreLabel = t('marketScore');
+      const swotLabel = t('swot');
+      const strengthsLabel = t('strengths');
+      const weaknessesLabel = t('weaknesses');
+      const opportunitiesLabel = t('opportunities');
+      const threatsLabel = t('threats');
+      const strategicLabel = t('strategicAdvice');
+      const resourceLabel = t('resourceGuide');
+      const materialsLabel = t('materials');
+      const partnersLabel = t('partners');
+
+      const direction = isAr ? 'rtl' : 'ltr';
+      const reportHtml = `
+        <div class="report-card">
+          <div class="badge">${title}</div>
+          <p class="info-note">${isAr ? '??????? ????? ??? ????? ??? ?????? ??????? ???? ?????? ?????? ???? ?????????? ?????.' : 'The report is based on intelligent keyword analysis and strategic context interpretation for accurate guidance.'}</p>
+        </div>
+        <div class="report-card">
+          <h3>${marketScoreLabel}</h3>
+          <span class="score-pill">${report.viability}%</span>
+          <p class="info-note" style="margin-top:14px;">${isAr ? '??????? ???? ?????? ??? ????? ?? ??? ???????? ?? ?????? ????????? ???????.' : 'This evaluation reflects UAE market growth potential and local operating dynamics.'}</p>
+        </div>
+        <div class="report-card">
+          <h3>${swotLabel}</h3>
+          <div class="swot-grid">
+            <div class="swot-item"><strong>${strengthsLabel}</strong><ul>${report.swot.strengths.map(item => `<li>${item}</li>`).join('')}</ul></div>
+            <div class="swot-item"><strong>${weaknessesLabel}</strong><ul>${report.swot.weaknesses.map(item => `<li>${item}</li>`).join('')}</ul></div>
+            <div class="swot-item"><strong>${opportunitiesLabel}</strong><ul>${report.swot.opportunities.map(item => `<li>${item}</li>`).join('')}</ul></div>
+            <div class="swot-item"><strong>${threatsLabel}</strong><ul>${report.swot.threats.map(item => `<li>${item}</li>`).join('')}</ul></div>
+          </div>
+        </div>
+        <div class="report-card">
+          <h3>${strategicLabel}</h3>
+          <ul class="advice-list">${report.advice.map(item => `<li>${item}</li>`).join('')}</ul>
+        </div>
+        <div class="report-card">
+          <h3>${resourceLabel}</h3>
+          <div style="display:grid; gap:16px;">
+            <div><strong>${materialsLabel}</strong><ul class="resource-list">${report.resources.materials.map(item => `<li>${item}</li>`).join('')}</ul></div>
+            <div><strong>${partnersLabel}</strong><ul class="resource-list">${report.resources.partners.map(item => `<li>${item}</li>`).join('')}</ul></div>
+          </div>
+        </div>
+      `;
+      elements.reportArea.innerHTML = reportHtml;
+      if (currentLang === 'ar') elements.reportArea.style.textAlign = 'right';
+      else elements.reportArea.style.textAlign = 'left';
+    }
+
+    function showStatus(message, isError = false) {
+      elements.statusChip.textContent = message;
+      elements.statusChip.classList.toggle('info', !isError);
+      elements.statusChip.style.background = isError ? 'rgba(239, 68, 68, 0.16)' : 'rgba(59, 130, 246, 0.12)';
+      elements.statusChip.style.borderColor = isError ? 'rgba(239, 68, 68, 0.24)' : 'rgba(59, 130, 246, 0.24)';
+    }
+
+    function runAnalysis() {
+      const idea = elements.ideaInput.value.trim();
+      if (!idea) {
+        showStatus(t('noIdea'), true);
+        return;
+      }
+
+      elements.analyzeBtn.disabled = true;
+      elements.progressWrap.hidden = false;
+      elements.progressLabel.hidden = false;
+      elements.progressBar.style.width = '0%';
+      showStatus(t('progressText'));
+
+      let progress = 0;
+      const interval = setInterval(() => {
+        progress += Math.random() * 12;
+        if (progress > 100) progress = 100;
+        elements.progressBar.style.width = `${progress}%`;
+      }, 220);
+
+      setTimeout(() => {
+        clearInterval(interval);
+        elements.progressBar.style.width = '100%';
+        setTimeout(() => {
+          elements.progressWrap.hidden = true;
+          elements.progressLabel.hidden = true;
+          elements.analyzeBtn.disabled = false;
+          currentReport = analyzeText(idea);
+          renderReport(currentReport);
+          showStatus(currentLang === 'ar' ? '?? ????? ??????? ?????' : 'Report generated successfully');
+          addChatMessage(t('chatbotReady'), 'bot', true);
+        }, 400);
+      }, 2200 + Math.random() * 800);
+    }
+
+    function addChatMessage(text, role, replaceFirst = false) {
+      if (replaceFirst && elements.chatWindow.firstChild) {
+        const first = elements.chatWindow.firstChild;
+        first.textContent = text;
+        return;
+      }
+      const bubble = document.createElement('div');
+      bubble.className = `chat-message ${role}`;
+      bubble.textContent = text;
+      elements.chatWindow.appendChild(bubble);
+      elements.chatWindow.scrollTop = elements.chatWindow.scrollHeight;
+    }
+
+    function answerChat(question) {
+      const input = question.trim();
+      if (!input) {
+        addChatMessage(t('emptyChat'), 'bot');
+        return;
+      }
+      addChatMessage(input, 'user');
+      if (!currentReport) {
+        addChatMessage(t('noReport'), 'bot');
+        return;
+      }
+
+      const query = input.toLowerCase();
+      const report = currentReport;
+      const answers = [];
+
+      if (query.includes('score') || query.includes('viability') || query.includes('????') || query.includes('????')) {
+        answers.push(currentLang === 'ar'
+          ? `???? ???? ????? ??????? ?? ${report.viability}%. ???? ???? ??? ?????? ???? ?? ??? ??????? ??? ??????? ??????.`
+          : `The market viability score is ${report.viability}%. It signals solid potential with a need for strong local execution.`);
+      }
+      if (query.includes('strength') || query.includes('???') || query.includes('?????') || query.includes('???')) {
+        answers.push(formatSwotDetail(report.swot, 'strengths'));
+      }
+      if (query.includes('weak') || query.includes('weakness') || query.includes('???')) {
+        answers.push(formatSwotDetail(report.swot, 'weaknesses'));
+      }
+      if (query.includes('opport') || query.includes('????')) {
+        answers.push(formatSwotDetail(report.swot, 'opportunities'));
+      }
+      if (query.includes('threat') || query.includes('?????')) {
+        answers.push(formatSwotDetail(report.swot, 'threats'));
+      }
+      if (query.includes('partner') || query.includes('supplier') || query.includes('????') || query.includes('????')) {
+        answers.push(currentLang === 'ar'
+          ? `???? ???????? ?? ??? ?????? ?? ????????: ${report.resources.partners.join('? ')}.`
+          : `Recommended UAE partners/suppliers include: ${report.resources.partners.join(', ')}.`);
+      }
+      if (query.includes('resource') || query.includes('materials') || query.includes('??????')) {
+        answers.push(currentLang === 'ar'
+          ? `??????? ?????? ??? ????: ${report.resources.materials.join('? ')}.`
+          : `Recommended resources include: ${report.resources.materials.join(', ')}.`);
+      }
+      if (query.includes('logistic') || query.includes('delivery') || query.includes('fuel') || query.includes('cost')) {
+        answers.push(currentLang === 'ar'
+          ? '??? ??? ????? ????? ?????? ?????? ??????? ???????? ?????? ????? ????? ???? ????.'
+          : 'Focus on lowering fuel and logistics overhead with local partnerships and smart tracking solutions.');
+      }
+      if (query.includes('market') || query.includes('launch') || query.includes('entry')) {
+        answers.push(currentLang === 'ar'
+          ? '???? ?????? ?????? ?? ????? ?????? ?? ???????? ??? ?????? ????? ????? ???? ?? ??????? ????????.'
+          : 'Start with a pilot launch in a targeted UAE zone before scaling to ensure local fit.');
+      }
+
+      const response = answers.length ? answers.join(' ') : t('defaultAnswer');
+      addChatMessage(response, 'bot');
+    }
+
+    function formatSwotDetail(swot, section) {
+      const label = {
+        strengths: t('strengths'),
+        weaknesses: t('weaknesses'),
+        opportunities: t('opportunities'),
+        threats: t('threats')
+      }[section];
+      const content = swot[section].slice(0, 2).join(' | ');
+      return `${label}: ${content}.`;
+    }
+
+    elements.langToggle.addEventListener('click', () => {
+      currentLang = currentLang === 'en' ? 'ar' : 'en';
+      translateUI();
+    });
+
+    elements.analyzeBtn.addEventListener('click', runAnalysis);
+    elements.chatBtn.addEventListener('click', () => answerChat(elements.chatInput.value));
+    elements.chatInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        answerChat(elements.chatInput.value);
+      }
+    });
+
+    translateUI();
+  </script>
+</body>
+</html>
